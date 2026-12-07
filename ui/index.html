@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioMetricLab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge">B</div>
+    <div>
+      <h1>BioMetricLab Desktop</h1>
+      <p>Evidence-Based Calorie, Macro &amp; Activity Planner</p>
+    </div>
+  </div>
+  <div class="export-bar">
+    <button onclick="triggerExport('csv')">Export CSV</button>
+    <button onclick="triggerExport('png')">Export Image (PNG)</button>
+    <button class="primary" onclick="triggerExport('pdf')">Export PDF Report</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Left Biometric Controls -->
+  <aside class="card">
+    <h2>1. Biometrics &amp; Goal</h2>
+    <div class="grid-2 field">
+      <div>
+        <label>Biological Sex</label>
+        <select id="sex" onchange="updateAll()">
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+      <div>
+        <label>Diet Preference</label>
+        <select id="diet" onchange="updateAll()">
+          <option value="non-veg">Non-Vegetarian</option>
+          <option value="eggetarian">Eggetarian</option>
+          <option value="veg">Vegetarian</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Age <span id="ageVal">30 yrs</span></label>
+      <input type="range" id="age" min="18" max="75" value="30" oninput="updateAll()" />
+    </div>
+    <div class="field">
+      <label>Height <span id="heightVal">169 cm</span></label>
+      <input type="range" id="height" min="140" max="210" value="169" oninput="updateAll()" />
+    </div>
+    <div class="field">
+      <label>Current Weight <span id="weightVal">85 kg</span></label>
+      <input type="range" id="weight" min="40" max="160" value="85" oninput="updateAll()" />
+    </div>
+    <div class="field">
+      <label>Baseline Daily Steps <span id="stepsVal">4,500</span></label>
+      <input type="range" id="steps" min="1000" max="20000" step="500" value="4500" oninput="updateAll()" />
+    </div>
+
+    <div class="field">
+      <label>Training Activity Level</label>
+      <select id="activity" onchange="updateAll()">
+        <option value="1.2">Sedentary (Desk job, minimal exercise)</option>
+        <option value="1.375">Light (1–3 workouts/week)</option>
+        <option value="1.55" selected>Moderate (4–6 workouts/week)</option>
+        <option value="1.725">High (Daily intense training + active job)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Primary Physique Goal</label>
+      <select id="goal" onchange="updateAll()">
+        <option value="recomp" selected>Body Recomposition (Lose Fat, Keep Muscle)</option>
+        <option value="fat_loss">Sustainable Fat Loss (-450 kcal)</option>
+        <option value="lean_bulk">Lean Muscle Gain (+275 kcal)</option>
+        <option value="maintenance">Performance &amp; Maintenance</option>
+      </select>
+    </div>
+
+    <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+      <h2 style="margin-bottom:8px;">Add Custom Food</h2>
+      <input type="text" id="customName" placeholder="Food name (e.g., Soya Chunks 50g)" style="margin-bottom:6px;" />
+      <div class="grid-2" style="margin-bottom:6px;">
+        <input type="number" id="customP" placeholder="Protein (g)" />
+        <input type="number" id="customC" placeholder="Carbs (g)" />
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input type="number" id="customF" placeholder="Fat (g)" />
+        <button onclick="addCustomFood()">+ Add to Library</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Analytical Workspace -->
+  <main>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="lbl">Target Daily Intake</div><div class="val" id="kpiKcal">2,320</div><div class="sub" id="kpiTdee">TDEE: 2,570 kcal</div></div>
+      <div class="kpi"><div class="lbl">Protein Target</div><div class="val" id="kpiProtein">170g</div><div class="sub" id="kpiPPerKg">2.0g / kg bodyweight</div></div>
+      <div class="kpi"><div class="lbl">Carbs / Fats</div><div class="val" id="kpiCF">260g / 67g</div><div class="sub" id="kpiBmr">BMR: 1,756 kcal</div></div>
+      <div class="kpi"><div class="lbl">Daily Step Goal</div><div class="val" id="kpiStepGoal">8,000</div><div class="sub" id="kpiStepDelta">+3,500 above baseline</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-nutrition" onclick="switchTab('nutrition')">Macro Food Builder</button>
+      <button class="tab" id="tab-activity" onclick="switchTab('activity')">Activity &amp; Training Split</button>
+      <button class="tab" id="tab-science" onclick="switchTab('science')">Clinical Evidence &amp; Studies</button>
+    </div>
+
+    <!-- Tab 1: Macro Food Builder -->
+    <section class="card" id="view-nutrition">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;">Daily Macro Tracker &amp; Food Options</h2>
+        <div style="display:flex; gap:6px;">
+          <button onclick="autoFillMeals()">Auto-Build Sample Day</button>
+          <button onclick="clearMeals()">Reset</button>
+        </div>
+      </div>
+
+      <div class="macro-bars">
+        <div class="m-box">
+          <div class="m-top"><span>Calories</span><strong id="barKcalTxt">0 / 2320</strong></div>
+          <div class="bar-bg"><div class="bar-fill" id="barKcal" style="background:var(--emerald); width:0%"></div></div>
+        </div>
+        <div class="m-box">
+          <div class="m-top"><span>Protein</span><strong id="barPTxt">0 / 170g</strong></div>
+          <div class="bar-bg"><div class="bar-fill" id="barP" style="background:var(--blue); width:0%"></div></div>
+        </div>
+        <div class="m-box">
+          <div class="m-top"><span>Carbs</span><strong id="barCTxt">0 / 260g</strong></div>
+          <div class="bar-bg"><div class="bar-fill" id="barC" style="background:var(--amber); width:0%"></div></div>
+        </div>
+        <div class="m-box">
+          <div class="m-top"><span>Fats</span><strong id="barFTxt">0 / 67g</strong></div>
+          <div class="bar-bg"><div class="bar-fill" id="barF" style="background:var(--rose); width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="food-list" id="foodList"></div>
+    </section>
+
+    <!-- Tab 2: Activity Split -->
+    <section class="card" id="view-activity" style="display:none;">
+      <h2>Personalized Weekly Activity &amp; Training Prescription</h2>
+      <div class="split-grid" id="activityGrid"></div>
+    </section>
+
+    <!-- Tab 3: Peer-Reviewed Studies -->
+    <section class="card" id="view-science" style="display:none;">
+      <h2>Peer-Reviewed Clinical Research Behind Your Plan</h2>
+      <div class="study-card">
+        <strong>1. Mifflin-St Jeor Resting Metabolic Rate Equation</strong>
+        <p style="font-size:12px; color:var(--muted); margin:4px 0;">Mifflin MD et al. — <em>American Journal of Clinical Nutrition</em> (1990). Validated as the most accurate predictive equation for resting energy expenditure across adult BMI ranges.</p>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank">Read Study on PubMed (PMID: 2305711) &rarr;</a>
+      </div>
+      <div class="study-card">
+        <strong>2. Dietary Protein Thresholds (1.6–2.2 g/kg) for Muscle Retention &amp; Hypertrophy</strong>
+        <p style="font-size:12px; color:var(--muted); margin:4px 0;">Morton RW et al. — <em>British Journal of Sports Medicine</em> (2018). Systematic review &amp; meta-analysis of 49 RCTs demonstrating fat-free mass gains plateau around 1.6–2.2 g/kg/day during resistance training.</p>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/28698222/" target="_blank">Read Meta-Analysis on PubMed (PMID: 28698222) &rarr;</a>
+      </div>
+      <div class="study-card">
+        <strong>3. Daily Step Count Dose-Response &amp; All-Cause Mortality Reduction</strong>
+        <p style="font-size:12px; color:var(--muted); margin:4px 0;">Paluch AE et al. — <em>The Lancet Public Health</em> (2022). Meta-analysis across 47,471 adults showing progressive risk reduction stabilizing at 8,000–10,000 steps/day for adults under 60.</p>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/35247352/" target="_blank">Read Study on PubMed (PMID: 35247352) &rarr;</a>
+      </div>
+      <div class="study-card">
+        <strong>4. Energy Deficit &amp; High-Protein Body Recomposition</strong>
+        <p style="font-size:12px; color:var(--muted); margin:4px 0;">Longland TM et al. — <em>American Journal of Clinical Nutrition</em> (2016). Demonstrated simultaneous fat loss and lean mass gain during caloric restriction when paired with high protein intake (~2.4 g/kg) and resistance exercise.</p>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/26817506/" target="_blank">Read Study on PubMed (PMID: 26817506) &rarr;</a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script src="foods.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
