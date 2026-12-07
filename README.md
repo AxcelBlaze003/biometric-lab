@@ -37,8 +37,8 @@ Requires **Python 3.10+**. The launcher scripts automatically create an isolated
 
 ### Windows
 ```powershell
-git clone [https://github.com/](https://github.com/)<your-username>/<your-repo>.git
-cd <your-repo>
+git clone [https://github.com/](https://github.com/)AxcelBlaze003/biometric-lab.git
+cd biometric-lab
 .\startapp.bat
 ```
 ---
