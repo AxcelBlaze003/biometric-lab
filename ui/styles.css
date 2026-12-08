@@ -356,3 +356,19 @@ input[type="number"] {
   display: none;
   z-index: 50;
 }
+
+.health-advisory {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-left: 4px solid #f59e0b;
+  color: #e5e7eb;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.health-advisory strong {
+  color: #fbbf24;
+}
