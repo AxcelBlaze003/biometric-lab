@@ -25,6 +25,8 @@ def write_csv(filepath: str, profile: dict, plan: dict, logged_items: list[dict]
         for item in logged_items:
             writer.writerow([item["name"], item["qty"], item["kcal"], item["p"], item["c"], item["f"]])
         writer.writerow(["TOTAL LOGGED", "", totals["kcal"], totals["p"], totals["c"], totals["f"]])
+        writer.writerow([])
+    writer.writerow(["Health Advisory", "For general fitness and informational purposes only; not intended for medical use, diagnosis, or treatment."])
 
 
 def write_png(filepath: str, profile: dict, plan: dict, logged_items: list[dict], totals: dict):
@@ -134,5 +136,13 @@ def write_pdf(filepath: str, profile: dict, plan: dict, logged_items: list[dict]
         5,
         "Clinical References: Mifflin-St Jeor RMR (PMID: 2305711); Morton et al. Protein Meta-Analysis (PMID: 28698222); "
         "Paluch et al. Daily Steps Meta-Analysis (PMID: 35247352); Longland et al. Body Recomposition (PMID: 26817506).",
+    )
+    pdf.ln(4)
+    pdf.set_font("Helvetica", "I", 8)
+    pdf.set_text_color(120, 120, 120)
+    pdf.multi_cell(
+        0,
+        4.5,
+        "Health Advisory: This report is generated for general fitness and educational purposes only and is not intended for medical use, diagnosis, or treatment. Consult a qualified healthcare professional before making dietary or exercise changes.",
     )
     pdf.output(filepath)
