@@ -34,12 +34,23 @@ class BioMetricHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        content_len = int(self.headers.get("Content-Length", 0))
-        raw_body = self.rfile.read(content_len).decode("utf-8") if content_len else "{}"
-        payload = json.loads(raw_body)
+        try:
+            content_len = int(self.headers.get("Content-Length", 0))
+            if content_len <= 0:
+                return self._send_json({"error": "Request body is required"}, 400)
+            raw_body = self.rfile.read(content_len).decode("utf-8")
+            payload = json.loads(raw_body)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return self._send_json({"error": "Invalid JSON request body"}, 400)
+
+        if not isinstance(payload, dict):
+            return self._send_json({"error": "Request body must be a JSON object"}, 400)
 
         if self.path == "/api/compute":
-            plan = calculate_plan(payload)
+            try:
+                plan = calculate_plan(payload)
+            except (TypeError, ValueError, OverflowError):
+                return self._send_json({"error": "Invalid profile values"}, 400)
             return self._send_json(plan)
 
         if self.path.startswith("/api/export/"):
@@ -53,6 +64,9 @@ class BioMetricHandler(SimpleHTTPRequestHandler):
                 return self._send_json({"error": "Unsupported format"}, 400)
 
             filename, mime_type, writer_fn = ext_map[fmt]
+            required_keys = ("profile", "plan", "loggedItems", "totals")
+            if any(key not in payload for key in required_keys):
+                return self._send_json({"error": "Export payload is incomplete"}, 400)
             tmp_fd, tmp_path = tempfile.mkstemp(suffix=f".{fmt}")
             os.close(tmp_fd)
             try:
@@ -65,6 +79,8 @@ class BioMetricHandler(SimpleHTTPRequestHandler):
                 )
                 with open(tmp_path, "rb") as f:
                     file_bytes = f.read()
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                return self._send_json({"error": f"Unable to generate export: {exc}"}, 400)
             finally:
                 if os.path.exists(tmp_path):
                     os.remove(tmp_path)

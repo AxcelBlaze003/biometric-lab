@@ -26,7 +26,7 @@ def write_csv(filepath: str, profile: dict, plan: dict, logged_items: list[dict]
             writer.writerow([item["name"], item["qty"], item["kcal"], item["p"], item["c"], item["f"]])
         writer.writerow(["TOTAL LOGGED", "", totals["kcal"], totals["p"], totals["c"], totals["f"]])
         writer.writerow([])
-    writer.writerow(["Health Advisory", "For general fitness and informational purposes only; not intended for medical use, diagnosis, or treatment."])
+        writer.writerow(["Health Advisory", "For general fitness and informational purposes only; not intended for medical use, diagnosis, or treatment."])
 
 
 def write_png(filepath: str, profile: dict, plan: dict, logged_items: list[dict], totals: dict):

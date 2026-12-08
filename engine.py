@@ -6,6 +6,8 @@ ACTIVITY_MULTIPLIERS = {
     5: 1.90,  # Athlete / 2x Daily
 }
 
+import math
+
 GOAL_CONFIG = {
     "recomp": {
         "kcal_delta": -250,
@@ -105,15 +107,46 @@ GOAL_CONFIG = {
     },
 }
 
+# Keep compatibility with goal labels used by older clients.
+GOAL_ALIASES = {
+    "fat_loss": "cut",
+    "lean_bulk": "bulk",
+    "maintenance": "maintain",
+}
+
 
 def calculate_plan(profile: dict) -> dict:
+    if not isinstance(profile, dict):
+        raise ValueError("Profile must be a JSON object")
+
     sex = profile.get("sex", "male")
-    age = float(profile.get("age", 30))
-    height = float(profile.get("height", 169))
-    weight = float(profile.get("weight", 85))
-    steps = int(profile.get("steps", 4500))
-    activity_lvl = int(profile.get("activity", 3))
+    sex = sex if sex in ("male", "female") else "male"
+    try:
+        age = float(profile.get("age", 30))
+        height = float(profile.get("height", 169))
+        weight = float(profile.get("weight", 85))
+        steps = int(profile.get("steps", 4500))
+        activity_value = float(profile.get("activity", 3))
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Profile values must be numeric") from exc
+    if not all(math.isfinite(value) for value in (age, height, weight, activity_value)):
+        raise ValueError("Profile values must be finite")
+    age = min(75.0, max(18.0, age))
+    height = min(210.0, max(140.0, height))
+    weight = min(160.0, max(40.0, weight))
+    steps = min(20000, max(1000, steps))
+    if activity_value in (1.20, 1.375, 1.55, 1.725, 1.90):
+        activity_lvl = {
+            1.20: 1,
+            1.375: 2,
+            1.55: 3,
+            1.725: 4,
+            1.90: 5,
+        }[activity_value]
+    else:
+        activity_lvl = int(activity_value)
     goal = profile.get("goal", "recomp")
+    goal = GOAL_ALIASES.get(goal, goal)
 
     # Mifflin-St Jeor BMR
     bmr = (10 * weight) + (6.25 * height) - (5 * age) + (5 if sex == "male" else -161)

@@ -1,9 +1,38 @@
-let foods = JSON.parse(localStorage.getItem("bml_foods") || "null") || window.DEFAULT_FOODS;
-let servings = JSON.parse(localStorage.getItem("bml_servings") || "null") || {
+function readStoredJson(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return value && typeof value === "object" ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+let foods = readStoredJson("bml_foods", window.DEFAULT_FOODS);
+if (!Array.isArray(foods)) foods = window.DEFAULT_FOODS;
+foods = foods.filter(item =>
+  item &&
+  typeof item.id === "string" &&
+  /^[A-Za-z0-9_-]+$/.test(item.id) &&
+  typeof item.name === "string" &&
+  typeof item.p === "number" &&
+  typeof item.c === "number" &&
+  typeof item.f === "number"
+);
+let servings = readStoredJson("bml_servings", {
   oats: 1, whey: 1, eggs: 1.5, chicken: 1.5, rice: 1.5
-};
+});
+if (Array.isArray(servings)) servings = {};
 let currentState = {};
 let syncTimer = null;
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
 
 function showToast(msg) {
   const t = document.getElementById("toast");
@@ -67,7 +96,11 @@ async function autoFillMeals() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(profile),
     });
-    plan = await res.json();
+      if (!res.ok) {
+        showToast("Could not compute plan. Check the entered values.");
+        return;
+      }
+      plan = await res.json();
   }
   const targetKcal = plan.targetKcal;
   const targetProtein = plan.proteinG;
@@ -167,6 +200,10 @@ async function syncWithServer(profile) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(profile),
   });
+  if (!res.ok) {
+    showToast("Could not update plan. Check the entered values.");
+    return;
+  }
   const plan = await res.json();
 
   document.getElementById("kpiKcal").textContent = `${plan.targetKcal.toLocaleString()} kcal`;
@@ -222,13 +259,13 @@ async function syncWithServer(profile) {
     div.className = "food-item" + (qty > 0 ? " selected" : "");
     div.innerHTML = `
       <div>
-        <div class="food-title">${item.name}</div>
+      <div class="food-title">${escapeHtml(item.name)}</div>
         <div class="food-meta">${metaLine}</div>
       </div>
       <div class="qty-ctrl">
-        <button class="qty-btn" onclick="adjustServing('${item.id}', -0.5)">-</button>
+        <button class="qty-btn" onclick="adjustServing('${escapeHtml(item.id)}', -0.5)">-</button>
         <span style="min-width:32px; text-align:center; font-size:12px; font-weight:700; color:${qty > 0 ? 'var(--emerald)' : 'var(--muted)'};">${qty}x</span>
-        <button class="qty-btn" onclick="adjustServing('${item.id}', 0.5)">+</button>
+        <button class="qty-btn" onclick="adjustServing('${escapeHtml(item.id)}', 0.5)">+</button>
       </div>
     `;
     listEl.appendChild(div);
@@ -269,11 +306,19 @@ async function triggerExport(fmt) {
     png: "biometriclab-summary.png",
     pdf: "biometriclab-report.pdf",
   };
+  if (!currentState.profile || !currentState.plan) {
+    showToast("Please wait for the plan to finish updating.");
+    return;
+  }
   const res = await fetch(`/api/export/${fmt}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(currentState),
   });
+  if (!res.ok) {
+    showToast("Export failed. Please update the plan and try again.");
+    return;
+  }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
