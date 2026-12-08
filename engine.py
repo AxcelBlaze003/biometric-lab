@@ -1,60 +1,146 @@
+ACTIVITY_MULTIPLIERS = {
+    1: 1.20,  # Sedentary
+    2: 1.375, # Lightly Active
+    3: 1.55,  # Moderately Active
+    4: 1.725, # Very Active
+    5: 1.90,  # Athlete / 2x Daily
+}
+
+GOAL_CONFIG = {
+    "recomp": {
+        "kcal_delta": -250,
+        "p_factor": 2.0,
+        "step_floor": 8000,
+        "step_bump": 2000,
+        "cards": [
+            {
+                "title": "6-Day Push / Pull / Legs (Hypertrophy + Tension)",
+                "detail": "Train each muscle group 2x/week in the 8–15 rep range, stopping 1–2 reps shy of failure (RIR 1–2) to preserve and build lean tissue in a mild deficit.",
+            },
+            {
+                "title": "NEAT & Post-Meal Walking",
+                "detail": "Anchor daily movement with 10–15 minute brisk walks after lunch and dinner to hit your step goal without spiking systemic fatigue or hunger.",
+            },
+            {
+                "title": "Conditioning / Combat Finisher (2x/Week)",
+                "detail": "Add two 20-minute moderate-intensity bag/shadowboxing or incline walk sessions post-lifting or on lower-volume days to accelerate fat oxidation.",
+            },
+            {
+                "title": "Recovery & Protein Pacing",
+                "detail": "Distribute daily protein across 3–4 meals (35–45g/meal) and maintain 7–8 hours of sleep so recovery keeps pace with high training frequency.",
+            },
+        ],
+    },
+    "cut": {
+        "kcal_delta": -500,
+        "p_factor": 2.2,
+        "step_floor": 10000,
+        "step_bump": 3000,
+        "cards": [
+            {
+                "title": "4-Day Upper / Lower Strength Retention Split",
+                "detail": "Shift to 4 heavy, focused sessions (6–10 reps, RIR 1–2) and trim junk volume by ~20% so strength stays high while recovery capacity is limited by the 500 kcal deficit.",
+            },
+            {
+                "title": "High-NEAT Daily Step Target (10,000+ Steps)",
+                "detail": "Use low-impact walking as your primary fat-loss lever—burns 300–450 extra kcal/day without draining glycogen needed for lifting.",
+            },
+            {
+                "title": "Zone-2 Low-Impact Cardio (3x/Week)",
+                "detail": "Perform 25–35 minutes of brisk incline treadmill walking or steady cycling at conversational pace (120–135 BPM) on non-leg days.",
+            },
+            {
+                "title": "Fatigue & Muscle-Sparing Protocol",
+                "detail": "Keep protein elevated at 2.2g/kg, prioritize pre-workout carbs around lifting sessions, and schedule 1 full rest day every 3–4 days.",
+            },
+        ],
+    },
+    "bulk": {
+        "kcal_delta": 300,
+        "p_factor": 1.8,
+        "step_floor": 7000,
+        "step_bump": 1000,
+        "cards": [
+            {
+                "title": "5-Day Push / Pull / Legs / Upper / Lower",
+                "detail": "Capitalize on the +300 kcal surplus with higher weekly volume (14–18 hard sets per muscle group) and strict progressive overload in weight or reps every week.",
+            },
+            {
+                "title": "Controlled NEAT Cap (7,000–8,500 Steps)",
+                "detail": "Keep daily steps steady for cardiovascular health and digestion without burning off the calorie surplus required for new muscle synthesis.",
+            },
+            {
+                "title": "Minimal Conditioning (1–2x/Week, 15 Min)",
+                "detail": "Limit high-intensity conditioning to short 15-minute sessions so systemic recovery resources go directly toward hypertrophy.",
+            },
+            {
+                "title": "Peri-Workout Carbohydrate Fueling",
+                "detail": "Place 50–60% of daily carbohydrates within 2 hours before and after resistance training to maximize training output and glycogen replenishment.",
+            },
+        ],
+    },
+    "maintain": {
+        "kcal_delta": 0,
+        "p_factor": 1.8,
+        "step_floor": 8000,
+        "step_bump": 1500,
+        "cards": [
+            {
+                "title": "4–5 Day Balanced Strength & Athletic Split",
+                "detail": "Rotate Push/Pull/Legs or Upper/Lower at moderate volume (10–14 sets/muscle/week) to maintain strength, joint resilience, and lean mass effortlessly.",
+            },
+            {
+                "title": "Baseline Longevity Movement (8,000+ Steps)",
+                "detail": "Sustain consistent daily walking to support insulin sensitivity, cardiovascular health, and stable energy at maintenance calories.",
+            },
+            {
+                "title": "Skill & Sport Conditioning (2x/Week)",
+                "detail": "Dedicate 2 sessions per week to boxing, MMA drills, mobility work, or recreational cardio for Vo2 max and athletic coordination.",
+            },
+            {
+                "title": "Autoregulated Recovery",
+                "detail": "Use maintenance calories to deload every 6–8 weeks and prioritize sleep consistency and mobility without strict tracking stress.",
+            },
+        ],
+    },
+}
+
+
 def calculate_plan(profile: dict) -> dict:
     sex = profile.get("sex", "male")
-    age = int(profile.get("age", 30))
+    age = float(profile.get("age", 30))
     height = float(profile.get("height", 169))
     weight = float(profile.get("weight", 85))
     steps = int(profile.get("steps", 4500))
-    activity = float(profile.get("activity", 1.55))
+    activity_lvl = int(profile.get("activity", 3))
     goal = profile.get("goal", "recomp")
 
     # Mifflin-St Jeor BMR
-    bmr = round(10 * weight + 6.25 * height - 5 * age + (5 if sex == "male" else -161))
-    tdee = round(bmr * activity)
+    bmr = (10 * weight) + (6.25 * height) - (5 * age) + (5 if sex == "male" else -161)
+    multiplier = ACTIVITY_MULTIPLIERS.get(activity_lvl, 1.55)
+    tdee = round(bmr * multiplier)
 
-    goal_deltas = {
-        "fat_loss": -450,
-        "recomp": -250,
-        "lean_bulk": 275,
-        "maintenance": 0,
-    }
-    target_kcal = max(1300, tdee + goal_deltas.get(goal, 0))
+    cfg = GOAL_CONFIG.get(goal, GOAL_CONFIG["recomp"])
+    target_kcal = max(1200, round(tdee + cfg["kcal_delta"]))
+    p_factor = cfg["p_factor"]
 
-    p_factor = 2.0 if goal in ("recomp", "fat_loss") else 1.8
     protein_g = round(weight * p_factor)
     fat_g = round((target_kcal * 0.26) / 9)
-    carbs_g = round((target_kcal - (protein_g * 4) - (fat_g * 9)) / 4)
-    # Re-align target_kcal so P*4 + C*4 + F*9 matches target_kcal to the exact calorie
+    carbs_g = max(40, round((target_kcal - (protein_g * 4) - (fat_g * 9)) / 4))
     target_kcal = protein_g * 4 + carbs_g * 4 + fat_g * 9
-    step_goal = min(12000, max(8000, steps + 3000))
 
-    activity_cards = [
-        {
-            "title": "Strength Training (4–6x / week)",
-            "detail": "Push / Pull / Legs progressive overload (8–12 rep range, 2 reps in reserve) to preserve or build lean tissue while managing fatigue.",
-        },
-        {
-            "title": f"Daily NEAT & Step Target ({step_goal:,} steps)",
-            "detail": f"Add two 15-minute post-meal walks to bridge your +{max(0, step_goal - steps):,} step gap without spiking appetite.",
-        },
-        {
-            "title": "Zone-2 Conditioning (2–3x / week, 25–30 min)",
-            "detail": f"Brisk incline walk, cycling, or shadowboxing at 65–75% max HR (~{round((220 - age) * 0.7)} bpm) for cardiovascular recovery.",
-        },
-        {
-            "title": "Sleep & Hydration Anchor",
-            "detail": f"7.5–8 hrs sleep and {weight * 0.035:.1f}L daily water intake to support protein synthesis and glycogen retention.",
-        },
-    ]
+    step_goal = max(cfg["step_floor"], steps + cfg["step_bump"])
+    step_delta = max(0, step_goal - steps)
 
     return {
-        "bmr": bmr,
+        "bmr": round(bmr),
         "tdee": tdee,
         "targetKcal": target_kcal,
         "proteinG": protein_g,
-        "pFactor": round(p_factor, 1),
         "carbsG": carbs_g,
         "fatG": fat_g,
+        "pFactor": p_factor,
         "stepGoal": step_goal,
-        "stepDelta": max(0, step_goal - steps),
-        "activityCards": activity_cards,
+        "stepDelta": step_delta,
+        "activityCards": cfg["cards"],
     }
